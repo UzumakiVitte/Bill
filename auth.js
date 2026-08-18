@@ -1,158 +1,366 @@
-// BillPay Tracker password recovery
-(() => {
-  const $ = id => document.getElementById(id);
+// BillPay Authentication
+// Supabase authentication and password recovery
 
-  function showStatus(text, ok = false) {
-    const el = $("recoveryStatus") || $("loginError");
-    if (!el) return;
-    el.textContent = text;
-    if (ok) el.style.color = "inherit";
-  }
+const SUPABASE_URL = "https://oaewnrpzbrfeyczlyofh.supabase.co";
 
-  function showRecoveryForm() {
-    const loginPage = $("loginPage");
-    const appShell = $("appShell");
-    const form = $("loginForm");
-    if (!loginPage || !form) return;
+const SUPABASE_PUBLISHABLE_KEY =
+  "sb_publishable_baWCPdckhxNxxJbxXMaxvA_FVcu2BF-";
 
-    loginPage.classList.remove("hidden");
-    if (appShell) appShell.classList.add("hidden");
+const SITE_URL = "https://uzumakivitte.github.io/Bill/";
 
-    form.innerHTML = `
-      <div>
-        <span class="eyebrow">Password recovery</span>
-        <h2>Choose a new password</h2>
-        <p class="muted">Enter your new BillPay password below.</p>
-      </div>
-      <label>New password
-        <input id="newPassword" type="password" autocomplete="new-password" minlength="6" required>
-      </label>
-      <label>Confirm new password
-        <input id="confirmPassword" type="password" autocomplete="new-password" minlength="6" required>
-      </label>
-      <button class="primary" id="saveNewPassword" type="submit">Save new password</button>
-      <div id="recoveryError" class="form-error"></div>
-    `;
-
-    form.onsubmit = async e => {
-      e.preventDefault();
-      const password = $("newPassword").value;
-      const confirm = $("confirmPassword").value;
-      const errorBox = $("recoveryError");
-
-      if (password.length < 6) {
-        errorBox.textContent = "Password must be at least 6 characters.";
-        return;
-      }
-      if (password !== confirm) {
-        errorBox.textContent = "The passwords do not match.";
-        return;
-      }
-
-      const button = $("saveNewPassword");
-      button.disabled = true;
-      button.textContent = "Saving...";
-
-      const { error } = await window.billpaySupabase.auth.updateUser({ password });
-
-      if (error) {
-        button.disabled = false;
-        button.textContent = "Save new password";
-        errorBox.textContent = error.message;
-        return;
-      }
-
-      form.innerHTML = `
-        <div>
-          <span class="eyebrow">Password updated</span>
-          <h2>Password changed</h2>
-          <p class="muted">Your password has been changed successfully.</p>
-        </div>
-        <button class="primary" type="button" id="recoveryContinue">Continue to BillPay</button>
-      `;
-      $("recoveryContinue").onclick = () => {
-        window.location.href = window.location.pathname;
-      };
-    };
-  }
-
-  async function start() {
-    if (!window.supabase || !window.SUPABASE_URL || !window.SUPABASE_PUBLISHABLE_KEY) return;
-
-    window.billpaySupabase = window.supabase.createClient(
-      window.SUPABASE_URL,
-      window.SUPABASE_PUBLISHABLE_KEY
+// Load Supabase if it is not already available
+async function getSupabase() {
+  if (window.supabase) {
+    return window.supabase.createClient(
+      SUPABASE_URL,
+      SUPABASE_PUBLISHABLE_KEY
     );
+  }
 
-    // PKCE reset links normally return with ?code=...
-    const params = new URLSearchParams(window.location.search);
-    const code = params.get("code");
+  await new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+
+    script.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+
+    script.onload = resolve;
+    script.onerror = reject;
+
+    document.head.appendChild(script);
+  });
+
+  return window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_PUBLISHABLE_KEY
+  );
+}
+
+let supabaseClient = null;
+
+
+// Initialize Supabase
+async function initAuth() {
+  try {
+    supabaseClient = await getSupabase();
+
+    await handleRecoverySession();
+
+    supabaseClient.auth.onAuthStateChange(async (event, session) => {
+      console.log("Auth event:", event);
+
+      if (event === "PASSWORD_RECOVERY") {
+        console.log("Password recovery session detected.");
+
+        window.isPasswordRecovery = true;
+
+        showPasswordRecoveryForm();
+      }
+    });
+
+    console.log("Supabase authentication initialized.");
+
+  } catch (error) {
+    console.error("Supabase initialization error:", error);
+  }
+}
+
+
+// Handle the recovery link sent by Supabase
+async function handleRecoverySession() {
+  try {
+    const url = new URL(window.location.href);
+
+    // New Supabase PKCE recovery flow
+    const code = url.searchParams.get("code");
 
     if (code) {
-      const { error } = await window.billpaySupabase.auth.exchangeCodeForSession(code);
+      console.log("Recovery code detected.");
+
+      const { data, error } =
+        await supabaseClient.auth.exchangeCodeForSession(code);
+
       if (error) {
-        showStatus("This password reset link is invalid or has expired.");
+        console.error("Recovery session error:", error);
+        showAuthError(error.message);
         return;
       }
-      window.history.replaceState({}, document.title, window.location.pathname);
-      showRecoveryForm();
+
+      if (data.session) {
+        console.log("Recovery session created.");
+
+        window.isPasswordRecovery = true;
+
+        showPasswordRecoveryForm();
+      }
+
       return;
     }
 
-    window.billpaySupabase.auth.onAuthStateChange((event) => {
-      if (event === "PASSWORD_RECOVERY") showRecoveryForm();
-    });
+    // Older recovery links can contain the session in the URL hash
+    const { data, error } =
+      await supabaseClient.auth.getSession();
 
-    const { data } = await window.billpaySupabase.auth.getSession();
-    if (data?.session && window.location.hash.includes("access_token")) {
-      showRecoveryForm();
+    if (error) {
+      console.error("Session error:", error);
+      return;
     }
 
-    // Add the Forgot password button to the normal login screen.
-    const form = $("loginForm");
-    if (!form || $("forgotPasswordBtn")) return;
+    if (data.session) {
+      console.log("Existing authentication session detected.");
+    }
 
-    const button = document.createElement("button");
-    button.type = "button";
-    button.id = "forgotPasswordBtn";
-    button.className = "secondary";
-    button.textContent = "Forgot password?";
-    button.style.marginTop = "8px";
+  } catch (error) {
+    console.error("Recovery handling error:", error);
+  }
+}
 
-    const status = document.createElement("div");
-    status.id = "recoveryStatus";
-    status.className = "form-error";
 
-    const loginError = $("loginError");
-    form.insertBefore(button, loginError);
-    form.insertBefore(status, loginError);
+// Send password reset email
+async function forgotPassword(email) {
+  try {
+    if (!supabaseClient) {
+      supabaseClient = await getSupabase();
+    }
 
-    button.onclick = async () => {
-      const email = $("loginEmail").value.trim();
-      if (!email) {
-        status.textContent = "Enter your email address first.";
-        $("loginEmail").focus();
-        return;
-      }
+    if (!email) {
+      showAuthError("Please enter your email address.");
+      return false;
+    }
 
-      status.textContent = "Sending password reset email...";
-
-      const redirectTo = window.location.href.split("#")[0].split("?")[0];
-      const { error } = await window.billpaySupabase.auth.resetPasswordForEmail(email, {
-        redirectTo
+    const { error } =
+      await supabaseClient.auth.resetPasswordForEmail(email, {
+        redirectTo: SITE_URL + "reset-password.html"
       });
 
-      if (error) {
-        status.textContent = error.message;
-      } else {
-        status.textContent = "Password reset email sent. Check your email.";
-      }
-    };
+    if (error) {
+      console.error("Password reset error:", error);
+      showAuthError(error.message);
+      return false;
+    }
+
+    alert(
+      "Password reset instructions have been sent to your email."
+    );
+
+    return true;
+
+  } catch (error) {
+    console.error("Forgot password error:", error);
+
+    showAuthError(
+      "Unable to send the password reset email. Please try again."
+    );
+
+    return false;
+  }
+}
+
+
+// Change the password
+async function updatePassword(newPassword) {
+  try {
+    if (!supabaseClient) {
+      supabaseClient = await getSupabase();
+    }
+
+    if (!newPassword) {
+      showAuthError("Please enter a new password.");
+      return false;
+    }
+
+    if (newPassword.length < 6) {
+      showAuthError(
+        "Password must be at least 6 characters long."
+      );
+      return false;
+    }
+
+    // Make sure the recovery session exists
+    const { data: sessionData, error: sessionError } =
+      await supabaseClient.auth.getSession();
+
+    if (sessionError) {
+      console.error(sessionError);
+      showAuthError(sessionError.message);
+      return false;
+    }
+
+    if (!sessionData.session) {
+      showAuthError(
+        "Your password recovery link has expired. Please request a new one."
+      );
+      return false;
+    }
+
+    // Update password
+    const { data, error } =
+      await supabaseClient.auth.updateUser({
+        password: newPassword
+      });
+
+    if (error) {
+      console.error("Password update error:", error);
+      showAuthError(error.message);
+      return false;
+    }
+
+    console.log("Password successfully updated.");
+
+    alert("Your password has been changed successfully.");
+
+    // Sign out after changing password
+    await supabaseClient.auth.signOut();
+
+    // Return to login page
+    window.location.href = SITE_URL;
+
+    return true;
+
+  } catch (error) {
+    console.error("Update password error:", error);
+
+    showAuthError(
+      "Unable to change your password. Please try again."
+    );
+
+    return false;
+  }
+}
+
+
+// Show password recovery form
+function showPasswordRecoveryForm() {
+  const recoveryForm =
+    document.getElementById("passwordRecoveryForm");
+
+  if (recoveryForm) {
+    recoveryForm.style.display = "block";
   }
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", start);
-  } else {
-    start();
+  const resetForm =
+    document.getElementById("resetPasswordForm");
+
+  if (resetForm) {
+    resetForm.style.display = "block";
   }
-})();
+}
+
+
+// Display authentication errors
+function showAuthError(message) {
+  let errorElement =
+    document.getElementById("authError");
+
+  if (!errorElement) {
+    errorElement = document.createElement("div");
+
+    errorElement.id = "authError";
+
+    errorElement.style.color = "#ff4d4d";
+    errorElement.style.marginTop = "15px";
+    errorElement.style.fontWeight = "600";
+
+    document.body.appendChild(errorElement);
+  }
+
+  errorElement.textContent = message;
+}
+
+
+// Login
+async function loginUser(email, password) {
+  try {
+    if (!supabaseClient) {
+      supabaseClient = await getSupabase();
+    }
+
+    const { data, error } =
+      await supabaseClient.auth.signInWithPassword({
+        email,
+        password
+      });
+
+    if (error) {
+      showAuthError(error.message);
+      return false;
+    }
+
+    console.log("Login successful.");
+
+    return data;
+
+  } catch (error) {
+    console.error("Login error:", error);
+
+    showAuthError(
+      "Unable to log in. Please try again."
+    );
+
+    return false;
+  }
+}
+
+
+// Create account
+async function registerUser(email, password) {
+  try {
+    if (!supabaseClient) {
+      supabaseClient = await getSupabase();
+    }
+
+    const { data, error } =
+      await supabaseClient.auth.signUp({
+        email,
+        password
+      });
+
+    if (error) {
+      showAuthError(error.message);
+      return false;
+    }
+
+    console.log("Registration successful.");
+
+    return data;
+
+  } catch (error) {
+    console.error("Registration error:", error);
+
+    showAuthError(
+      "Unable to create your account. Please try again."
+    );
+
+    return false;
+  }
+}
+
+
+// Logout
+async function logoutUser() {
+  try {
+    if (!supabaseClient) {
+      supabaseClient = await getSupabase();
+    }
+
+    const { error } =
+      await supabaseClient.auth.signOut();
+
+    if (error) {
+      console.error(error);
+      return false;
+    }
+
+    window.location.href = SITE_URL;
+
+    return true;
+
+  } catch (error) {
+    console.error("Logout error:", error);
+    return false;
+  }
+}
+
+
+// Automatically initialize when page loads
+document.addEventListener("DOMContentLoaded", () => {
+  initAuth();
+});
