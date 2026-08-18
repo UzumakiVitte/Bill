@@ -1,0 +1,89 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111827">
+<title>BillPay Tracker</title>
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div><h1>BillPay Tracker</h1><p>Customer payment records</p></div>
+  <div class="top-actions">
+    <span id="userEmail" class="user-email"></span>
+    <button id="logoutBtn" class="secondary small-btn hidden">Log out</button>
+    <button id="themeBtn" class="icon-btn">☾</button>
+  </div>
+</header>
+
+<div id="loginPage" class="login-wrap">
+  <form id="loginForm" class="form-card login-card">
+    <div><span class="eyebrow">Secure access</span><h2>Sign in</h2><p class="muted">Use your BillPay account to access your cloud records.</p></div>
+    <label>Email<input id="loginEmail" type="email" autocomplete="username" required></label>
+    <label>Password<input id="loginPassword" type="password" autocomplete="current-password" required></label>
+    <button class="primary" type="submit">Sign in</button>
+    <div id="loginError" class="form-error"></div>
+  </form>
+</div>
+
+<div id="appShell" class="hidden">
+<nav class="nav">
+  <button class="nav-btn active" data-page="home">Home</button>
+  <button class="nav-btn" data-page="customers">Customers</button>
+  <button class="nav-btn" data-page="add">Add Customer</button>
+</nav>
+<main class="container">
+<section id="homePage" class="page active">
+  <div class="hero"><div><span class="eyebrow">BillPay management</span><h2>Manage customers and payments</h2><p>Search for a customer to open their full profile.</p></div><button class="primary" data-go="add">+ Add customer</button></div>
+  <section class="stats">
+    <div class="stat"><span>Total customers</span><strong id="totalCustomers">0</strong></div>
+    <div class="stat"><span>Payments this month</span><strong id="paidThisMonth">0</strong></div>
+    <div class="stat"><span>Cash payments</span><strong id="cashCount">0</strong></div>
+    <div class="stat"><span>Bank transfers</span><strong id="bankCount">0</strong></div>
+  </section>
+  <div class="search-box"><input id="homeSearch" type="search" placeholder="Search name, address, mobile or service number"></div>
+  <section id="searchResults" class="results"></section><div id="homeEmpty" class="empty">Search for a customer to view their profile.</div>
+</section>
+
+<section id="customersPage" class="page">
+  <div class="section-head"><div><h2>Customers</h2><p>Open a customer to see their information and payment history.</p></div><button class="primary" data-go="add">+ Add customer</button></div>
+  <div class="search-box"><input id="customerSearch" type="search" placeholder="Search customers..."></div>
+  <section id="customerResults" class="customer-menu"></section><div id="customerEmpty" class="empty">No customers found.</div>
+</section>
+
+<section id="addPage" class="page">
+  <div class="section-head"><div><h2>Add customer</h2><p>Customer information is separate from bill payments.</p></div></div>
+  <form id="customerForm" class="form-card">
+    <label>Name<input id="name" required></label>
+    <label>Address<input id="address"></label>
+    <label>Mobile number<input id="mobile" inputmode="tel"></label>
+    <label>Service number<input id="service" required></label>
+    <label>Notes<textarea id="notes" rows="4" placeholder="Optional customer notes"></textarea></label>
+    <button class="primary" type="submit">Save customer</button>
+    <div id="customerFormError" class="form-error"></div>
+  </form>
+</section>
+
+<section id="profilePage" class="page"><button class="back-btn" data-go="customers">← Back to customers</button><div id="profile"></div></section>
+</main>
+</div>
+
+<dialog id="paymentDialog">
+<form id="paymentForm">
+  <div class="dialog-head"><h2>Add bill payment</h2><button type="button" id="closePayment" class="icon-btn">×</button></div>
+  <label>Payment date<input id="paymentDate" type="date" required></label>
+  <label>Amount (MVR)<input id="paymentAmount" type="number" min="0" step="0.01" placeholder="Optional"></label>
+  <label>Payment method<select id="paymentMethod"><option>Cash</option><option>Bank transfer</option></select></label>
+  <label>Reference / note<input id="paymentNote" placeholder="Optional"></label>
+  <button class="primary" type="submit">Save payment</button>
+  <div id="paymentFormError" class="form-error"></div>
+</form>
+</dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

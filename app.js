@@ -1,0 +1,360 @@
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+const THEME = "billpayTheme";
+let customers = [];
+let currentCustomerId = null;
+let paymentDialog = null;
+let currentUser = null;
+
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
+}[c]));
+
+function formatDate(v) {
+  return v ? new Date(v + "T00:00:00").toLocaleDateString(undefined, {
+    year:"numeric", month:"short", day:"numeric"
+  }) : "Not recorded";
+}
+
+function money(v) {
+  return v !== "" && v != null
+    ? `MVR ${Number(v).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}`
+    : "Amount not recorded";
+}
+
+function sortedPayments(c) {
+  return (c?.payments || []).slice().sort((a,b) => String(b.date).localeCompare(String(a.date)));
+}
+
+function showPage(page) {
+  document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+  $(page + "Page").classList.add("active");
+  document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.page === page));
+  window.scrollTo(0,0);
+}
+
+function openProfile(id) {
+  currentCustomerId = id;
+  renderProfile();
+  showPage("profile");
+}
+
+function customerButton(c) {
+  const last = sortedPayments(c)[0];
+  return `<button class="customer-row" onclick="openProfile('${c.id}')">
+    <div><h3>${esc(c.name)}</h3>
+    <div class="muted">Service: ${esc(c.service_number)}</div>
+    <div class="muted">${esc(c.mobile || "No mobile number")}</div></div>
+    <div class="muted">${last ? "Last paid " + formatDate(last.payment_date) : "No payments yet"}<br>›</div>
+  </button>`;
+}
+
+function renderSearch(inputId, listId, emptyId) {
+  const q = $(inputId).value.toLowerCase().trim();
+  const filtered = customers.filter(c => [
+    c.name, c.address, c.mobile, c.service_number
+  ].some(v => String(v || "").toLowerCase().includes(q)));
+
+  $(listId).innerHTML = filtered.map(customerButton).join("");
+  $(emptyId).style.display = filtered.length ? "none" : "block";
+}
+
+function renderProfile() {
+  const c = customers.find(x => x.id === currentCustomerId);
+  if (!c) { showPage("customers"); return; }
+
+  const ps = sortedPayments(c), last = ps[0];
+
+  $("profile").innerHTML = `<div class="profile-card">
+    <div class="profile-head">
+      <div><h2>${esc(c.name)}</h2><div class="muted">Service number: ${esc(c.service_number)}</div></div>
+      <div class="profile-actions">
+        <button class="secondary" onclick="editCustomer('${c.id}')">Edit</button>
+        <button class="danger" onclick="deleteCustomer('${c.id}')">Delete</button>
+      </div>
+    </div>
+
+    <div class="info-grid">
+      <div class="info"><small>Address</small>${esc(c.address || "Not recorded")}</div>
+      <div class="info"><small>Mobile number</small>${esc(c.mobile || "Not recorded")}</div>
+      <div class="info"><small>Last bill payment</small>${last ? formatDate(last.payment_date) : "No payment recorded"}</div>
+      <div class="info"><small>Last payment method</small>${last ? esc(last.payment_method) : "Not recorded"}</div>
+    </div>
+
+    ${c.notes ? `<div class="info"><small>Notes</small>${esc(c.notes)}</div>` : ""}
+
+    <div class="payment-section">
+      <div class="payment-section-head">
+        <div><h3>Payment history</h3><div class="muted">${ps.length} payment${ps.length === 1 ? "" : "s"} recorded</div></div>
+        <button class="primary" onclick="openPayment()">+ Add bill payment</button>
+      </div>
+
+      <div class="payment-list">${ps.length ? ps.map(p => `<div class="payment-row">
+        <div><strong>${formatDate(p.payment_date)}</strong>
+        <div class="payment-meta">${p.amount !== null && p.amount !== undefined ? money(p.amount) : "Amount not recorded"}${p.reference_note ? " · " + esc(p.reference_note) : ""}</div></div>
+        <div class="payment-right"><span class="badge">${esc(p.payment_method)}</span>
+        <br><button class="danger" style="margin-top:7px;font-size:12px" onclick="removePayment('${p.id}')">Remove</button></div>
+      </div>`).join("") : `<div class="empty">No payments recorded for this customer.</div>`}</div>
+    </div>
+  </div>`;
+}
+
+function renderStats() {
+  const all = customers.flatMap(c => c.payments || []);
+  const month = new Date().toISOString().slice(0,7);
+  $("totalCustomers").textContent = customers.length;
+  $("paidThisMonth").textContent = all.filter(p => String(p.payment_date).startsWith(month)).length;
+  $("cashCount").textContent = all.filter(p => p.payment_method === "Cash").length;
+  $("bankCount").textContent = all.filter(p => p.payment_method === "Bank transfer").length;
+}
+
+function renderAll() {
+  renderStats();
+  renderSearch("homeSearch","searchResults","homeEmpty");
+  renderSearch("customerSearch","customerResults","customerEmpty");
+  if ($("profilePage").classList.contains("active")) renderProfile();
+}
+
+function setError(id, message) {
+  $(id).textContent = message || "";
+}
+
+async function loadCustomers() {
+  const { data, error } = await db.from("customers").select("*").order("name", { ascending: true });
+  if (error) throw error;
+
+  const { data: payments, error: paymentError } = await db.from("payments")
+    .select("*").order("payment_date", { ascending: false });
+
+  if (paymentError) throw paymentError;
+
+  customers = (data || []).map(c => ({
+    ...c,
+    payments: (payments || []).filter(p => p.customer_id === c.id)
+  }));
+
+  renderAll();
+}
+
+async function migrateOldLocalData() {
+  const raw = localStorage.getItem("billpayCustomers");
+  if (!raw) return;
+
+  let old;
+  try { old = JSON.parse(raw); } catch { return; }
+  if (!Array.isArray(old) || !old.length) return;
+
+  const existing = new Set(customers.map(c => c.service_number));
+  const candidates = old.filter(c => c.service && !existing.has(c.service));
+
+  if (!candidates.length) {
+    localStorage.removeItem("billpayCustomers");
+    return;
+  }
+
+  for (const c of candidates) {
+    const customerId = crypto.randomUUID();
+    const { error } = await db.from("customers").insert({
+      id: customerId,
+      name: c.name || "Unnamed customer",
+      address: c.address || null,
+      mobile: c.mobile || null,
+      service_number: c.service,
+      notes: c.notes || null
+    });
+    if (error) continue;
+
+    for (const p of (c.payments || [])) {
+      await db.from("payments").insert({
+        id: crypto.randomUUID(),
+        customer_id: customerId,
+        payment_date: p.date,
+        amount: p.amount === "" || p.amount == null ? null : Number(p.amount),
+        payment_method: p.method || "Cash",
+        reference_note: p.note || null
+      });
+    }
+  }
+
+  localStorage.removeItem("billpayCustomers");
+  await loadCustomers();
+}
+
+document.querySelectorAll(".nav-btn").forEach(b => b.onclick = () => showPage(b.dataset.page));
+document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => showPage(b.dataset.go));
+$("homeSearch").oninput = () => renderSearch("homeSearch","searchResults","homeEmpty");
+$("customerSearch").oninput = () => renderSearch("customerSearch","customerResults","customerEmpty");
+
+$("customerForm").onsubmit = async e => {
+  e.preventDefault();
+  setError("customerFormError", "");
+
+  const service_number = $("service").value.trim();
+
+  try {
+    const { data, error } = await db.from("customers").insert({
+      name: $("name").value.trim(),
+      address: $("address").value.trim() || null,
+      mobile: $("mobile").value.trim() || null,
+      service_number,
+      notes: $("notes").value.trim() || null
+    }).select().single();
+
+    if (error) throw error;
+
+    e.target.reset();
+    await loadCustomers();
+    openProfile(data.id);
+  } catch (error) {
+    setError("customerFormError", error.message || "Could not save customer.");
+  }
+};
+
+window.editCustomer = async function(id) {
+  const c = customers.find(x => x.id === id);
+  if (!c) return;
+
+  const name = prompt("Customer name", c.name);
+  if (name === null) return;
+  const address = prompt("Address", c.address || "");
+  if (address === null) return;
+  const mobile = prompt("Mobile number", c.mobile || "");
+  if (mobile === null) return;
+  const service = prompt("Service number", c.service_number);
+  if (service === null) return;
+
+  const { error } = await db.from("customers").update({
+    name: name.trim(),
+    address: address.trim() || null,
+    mobile: mobile.trim() || null,
+    service_number: service.trim()
+  }).eq("id", id);
+
+  if (error) return alert(error.message);
+
+  await loadCustomers();
+  currentCustomerId = id;
+  renderProfile();
+};
+
+window.deleteCustomer = async function(id) {
+  if (!confirm("Delete this customer and all payment history?")) return;
+
+  const { error } = await db.from("customers").delete().eq("id", id);
+  if (error) return alert(error.message);
+
+  currentCustomerId = null;
+  await loadCustomers();
+  showPage("customers");
+};
+
+function openPayment() {
+  if (!currentCustomerId) return;
+  $("paymentForm").reset();
+  $("paymentDate").value = new Date().toISOString().slice(0,10);
+  setError("paymentFormError", "");
+  paymentDialog.showModal();
+}
+window.openPayment = openPayment;
+
+$("closePayment").onclick = () => paymentDialog.close();
+
+$("paymentForm").onsubmit = async e => {
+  e.preventDefault();
+  setError("paymentFormError", "");
+
+  try {
+    const { error } = await db.from("payments").insert({
+      customer_id: currentCustomerId,
+      payment_date: $("paymentDate").value,
+      amount: $("paymentAmount").value === "" ? null : Number($("paymentAmount").value),
+      payment_method: $("paymentMethod").value,
+      reference_note: $("paymentNote").value.trim() || null
+    });
+
+    if (error) throw error;
+
+    paymentDialog.close();
+    await loadCustomers();
+    renderProfile();
+  } catch (error) {
+    setError("paymentFormError", error.message || "Could not save payment.");
+  }
+};
+
+window.removePayment = async function(id) {
+  if (!confirm("Remove this payment?")) return;
+
+  const { error } = await db.from("payments").delete().eq("id", id);
+  if (error) return alert(error.message);
+
+  await loadCustomers();
+  renderProfile();
+};
+
+function theme(t) {
+  document.body.classList.toggle("dark", t === "dark");
+  $("themeBtn").textContent = t === "dark" ? "☀" : "☾";
+  localStorage.setItem(THEME, t);
+}
+$("themeBtn").onclick = () => theme(document.body.classList.contains("dark") ? "light" : "dark");
+theme(localStorage.getItem(THEME) || "light");
+
+$("logoutBtn").onclick = async () => {
+  await db.auth.signOut();
+};
+
+async function showApp(user) {
+  currentUser = user;
+  $("loginPage").classList.add("hidden");
+  $("appShell").classList.remove("hidden");
+  $("logoutBtn").classList.remove("hidden");
+  $("userEmail").textContent = user.email || "";
+  try {
+    await loadCustomers();
+    await migrateOldLocalData();
+  } catch (error) {
+    alert("Could not load the cloud database: " + error.message);
+  }
+}
+
+function showLogin() {
+  currentUser = null;
+  $("loginPage").classList.remove("hidden");
+  $("appShell").classList.add("hidden");
+  $("logoutBtn").classList.add("hidden");
+  $("userEmail").textContent = "";
+}
+
+$("loginForm").onsubmit = async e => {
+  e.preventDefault();
+  setError("loginError", "");
+
+  const { error } = await db.auth.signInWithPassword({
+    email: $("loginEmail").value.trim(),
+    password: $("loginPassword").value
+  });
+
+  if (error) setError("loginError", error.message);
+};
+
+async function init() {
+  if (SUPABASE_PUBLISHABLE_KEY === "PASTE_YOUR_SUPABASE_PUBLISHABLE_KEY_HERE") {
+    $("loginError").textContent = "Add your Supabase Publishable key to config.js before signing in.";
+    return;
+  }
+
+  paymentDialog = $("paymentDialog");
+
+  const { data: { session } } = await db.auth.getSession();
+  if (session?.user) await showApp(session.user);
+  else showLogin();
+
+  db.auth.onAuthStateChange(async (_event, session) => {
+    if (session?.user) await showApp(session.user);
+    else showLogin();
+  });
+}
+
+init();
