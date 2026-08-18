@@ -341,19 +341,16 @@ $("loginForm").onsubmit = async e => {
 
 async function init() {
   if (SUPABASE_PUBLISHABLE_KEY === "PASTE_YOUR_SUPABASE_PUBLISHABLE_KEY_HERE") {
-    $("loginError").textContent = "Add your Supabase Publishable key to config.js before signing in.";
+    console.error("Supabase Publishable key is missing from config.js.");
     return;
   }
 
   paymentDialog = $("paymentDialog");
 
-  const { data: { session } } = await db.auth.getSession();
-  if (session?.user) await showApp(session.user);
-  else showLogin();
-
-  db.auth.onAuthStateChange(async (_event, session) => {
-    if (session?.user) await showApp(session.user);
-    else showLogin();
+  // Temporary public access.
+  // No login or password is required.
+  await showApp({
+    email: "Public access"
   });
 }
 
