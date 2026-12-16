@@ -46,7 +46,7 @@ function customerButton(c) {
   return `<button class="customer-row" onclick="openProfile('${c.id}')">
     <div><h3>${esc(c.name)}</h3>
     <div class="customer-service-copy" role="button" tabindex="0" data-copy-value="${esc(c.service_number)}" data-copy-label="Service number" title="Tap to copy service number">Service: <strong>${esc(c.service_number)}</strong><span class="copy-hint"> · Tap to copy</span></div>
-    <div class="muted">${esc(c.mobile || "No mobile number")}</div></div>
+    <div class="muted">${esc(c.mobile || "No mobile number")}</div>${c.edited_at ? `<div class="muted customer-edit-meta">Edited: ${new Date(c.edited_at).toLocaleString()} by ${esc(c.edited_by || "Unknown user")}</div>` : ""}</div>
     <div class="muted">${last ? "Last paid " + formatDate(last.payment_date) : "No payments yet"}<br>›</div>
   </button>`;
 }
@@ -252,7 +252,7 @@ function setError(id, message) {
 }
 
 async function loadCustomers() {
-  const { data, error } = await db.from("customers").select("*").order("name", { ascending: true });
+  const { data, error } = await db.from("customers").select("*").order("edited_at", { ascending: false, nullsFirst: false }).order("name", { ascending: true });
   if (error) throw error;
 
   const { data: payments, error: paymentError } = await db.from("payments")
@@ -444,7 +444,9 @@ $("editCustomerForm").onsubmit = async e => {
     olt_card_port:$("editOltPort").value.trim() || null,
     comment:$("editComment").value.trim() || null,
     completed_date:$("editCompletedDate").value || null,
-    notes:$("editNotes").value.trim() || null
+    notes:$("editNotes").value.trim() || null,
+    edited_at:new Date().toISOString(),
+    edited_by:currentUser.email || currentUser.id
   };
   if (!values.name || !values.service_number) {
     setError("editCustomerError", "Customer name and service number are required.");
