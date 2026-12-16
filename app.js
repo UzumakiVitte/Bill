@@ -180,7 +180,7 @@ function renderProfile() {
     <div class="info-grid">
       ${copyableInfo("Order creation date", formatDate(c.order_creation_date), c.order_creation_date)}
       ${copyableInfo("Ref Number", c.ref_number)}
-      ${copyableInfo("Password", c.password)}
+      ${copyableInfo("CSR Pass", c.password)}
       ${copyableInfo("PWDB", c.pwdb)}
       ${copyableInfo("Package", c.package)}
       ${copyableInfo("ONT serial", c.ont_serial)}
