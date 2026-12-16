@@ -259,61 +259,67 @@ $("customerForm").onsubmit = async e => {
   }
 };
 
-window.editCustomer = async function(id) {
+window.editCustomer = function(id) {
   const c = customers.find(x => x.id === id);
   if (!c) return;
 
-  const name = prompt("Customer name", c.name);
-  if (name === null) return;
-  const address = prompt("Address", c.address || "");
-  if (address === null) return;
-  const mobile = prompt("Mobile number", c.mobile || "");
-  if (mobile === null) return;
-  const service = prompt("Service number", c.service_number);
-  if (service === null) return;
-  const orderCreationDate = prompt("Order creation date (YYYY-MM-DD)", c.order_creation_date || "");
-  if (orderCreationDate === null) return;
-  const refNumber = prompt("Ref Number", c.ref_number || "");
-  if (refNumber === null) return;
-  const password = prompt("Password", c.password || "");
-  if (password === null) return;
-  const pwdb = prompt("PWDB", c.pwdb || "");
-  if (pwdb === null) return;
-  const packageName = prompt("Package", c.package || "");
-  if (packageName === null) return;
-  const ontSerial = prompt("ONT serial", c.ont_serial || "");
-  if (ontSerial === null) return;
-  const olt = prompt("OLT", c.olt || "");
-  if (olt === null) return;
-  const oltCardPort = prompt("OLT_CARD_PORT", c.olt_card_port || "");
-  if (oltCardPort === null) return;
-  const comment = prompt("Comment", c.comment || "");
-  if (comment === null) return;
-  const completedDate = prompt("Completed Date (YYYY-MM-DD)", c.completed_date || "");
-  if (completedDate === null) return;
+  const fields = {
+    editName:c.name, editAddress:c.address, editMobile:c.mobile,
+    editService:c.service_number, editOrderDate:c.order_creation_date,
+    editRefNumber:c.ref_number, editPassword:c.password, editPwdb:c.pwdb,
+    editPackage:c.package, editOntSerial:c.ont_serial, editOlt:c.olt,
+    editOltPort:c.olt_card_port, editComment:c.comment,
+    editCompletedDate:c.completed_date, editNotes:c.notes
+  };
+  Object.entries(fields).forEach(([id,value]) => { $(id).value = value || ""; });
+  $("editCustomerError").textContent = "";
+  $("editCustomerDialog").showModal();
+};
 
-  const { error } = await db.from("customers").update({
-    name: name.trim(),
-    address: address.trim() || null,
-    mobile: mobile.trim() || null,
-    service_number: service.trim(),
-    order_creation_date: orderCreationDate.trim() || null,
-    ref_number: refNumber.trim() || null,
-    password: password || null,
-    pwdb: pwdb.trim() || null,
-    package: packageName.trim() || null,
-    ont_serial: ontSerial.trim() || null,
-    olt: olt.trim() || null,
-    olt_card_port: oltCardPort.trim() || null,
-    comment: comment.trim() || null,
-    completed_date: completedDate.trim() || null
-  }).eq("id", id);
+$("closeEditCustomer").onclick = () => $("editCustomerDialog").close();
 
-  if (error) return alert(error.message);
+$("editCustomerForm").onsubmit = async e => {
+  e.preventDefault();
+  setError("editCustomerError", "");
+  const id = currentCustomerId;
+  const values = {
+    name:$("editName").value.trim(),
+    address:$("editAddress").value.trim() || null,
+    mobile:$("editMobile").value.trim() || null,
+    service_number:$("editService").value.trim(),
+    order_creation_date:$("editOrderDate").value || null,
+    ref_number:$("editRefNumber").value.trim() || null,
+    password:$("editPassword").value || null,
+    pwdb:$("editPwdb").value.trim() || null,
+    package:$("editPackage").value.trim() || null,
+    ont_serial:$("editOntSerial").value.trim() || null,
+    olt:$("editOlt").value.trim() || null,
+    olt_card_port:$("editOltPort").value.trim() || null,
+    comment:$("editComment").value.trim() || null,
+    completed_date:$("editCompletedDate").value || null,
+    notes:$("editNotes").value.trim() || null
+  };
+  if (!values.name || !values.service_number) {
+    setError("editCustomerError", "Customer name and service number are required.");
+    return;
+  }
 
-  await loadCustomers();
-  currentCustomerId = id;
-  renderProfile();
+  const saveButton = $("saveCustomerChanges");
+  saveButton.disabled = true;
+  saveButton.textContent = "Saving...";
+  try {
+    const { error } = await db.from("customers").update(values).eq("id", id);
+    if (error) throw error;
+    $("editCustomerDialog").close();
+    await loadCustomers();
+    currentCustomerId = id;
+    renderProfile();
+  } catch (error) {
+    setError("editCustomerError", error.message || "Could not update customer.");
+  } finally {
+    saveButton.disabled = false;
+    saveButton.textContent = "Save changes";
+  }
 };
 
 window.deleteCustomer = async function(id) {
