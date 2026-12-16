@@ -112,7 +112,6 @@ function renderStats() {
 
 function renderAll() {
   renderStats();
-  renderSearch("homeSearch","searchResults","homeEmpty");
   renderSearch("customerSearch","customerResults","customerEmpty");
   if ($("profilePage").classList.contains("active")) renderProfile();
 }
@@ -186,7 +185,6 @@ async function migrateOldLocalData() {
 
 document.querySelectorAll(".nav-btn").forEach(b => b.onclick = () => showPage(b.dataset.page));
 document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => showPage(b.dataset.go));
-$("homeSearch").oninput = () => renderSearch("homeSearch","searchResults","homeEmpty");
 $("customerSearch").oninput = () => renderSearch("customerSearch","customerResults","customerEmpty");
 
 $("customerForm").onsubmit = async e => {
