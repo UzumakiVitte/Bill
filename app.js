@@ -67,6 +67,26 @@ function bindCustomerServiceCopy(container) {
   });
 }
 
+function customerMatchesSearch(c, query) {
+  const q = String(query || "").toLocaleLowerCase().trim();
+  if (!q) return true;
+
+  const customerFields = [
+    c.name, c.address, c.mobile, c.service_number, c.notes,
+    c.order_creation_date, c.ref_number, c.password, c.pwdb,
+    c.package, c.ont_serial, c.olt, c.olt_card_port,
+    c.comment, c.completed_date
+  ];
+
+  const paymentFields = (c.payments || []).flatMap(p => [
+    p.payment_date, p.amount, p.payment_method, p.reference_note
+  ]);
+
+  return [...customerFields, ...paymentFields].some(value =>
+    String(value ?? "").toLocaleLowerCase().includes(q)
+  );
+}
+
 function renderSearch(inputId, listId, emptyId) {
   const q = $(inputId).value.toLowerCase().trim();
   const filtered = customers.filter(c => [
