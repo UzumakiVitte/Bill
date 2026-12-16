@@ -82,15 +82,67 @@ function renderHomeSearch() {
   empty.style.display = filtered.length ? "none" : "block";
 }
 
+function copyButton(value, label) {
+  return `<button type="button" class="copy-btn" data-copy-value="${esc(value)}" data-copy-label="${esc(label)}" aria-label="Copy ${esc(label)}" title="Copy ${esc(label)}">Copy</button>`;
+}
+
+function copyableInfo(label, value, rawValue = value) {
+  const shown = value || "Not recorded";
+  const raw = rawValue || "";
+  return `<div class="info"><div class="info-top"><small>${esc(label)}</small>${copyButton(raw, label)}</div><div class="info-value">${esc(shown)}</div></div>`;
+}
+
+async function copyCustomerValue(button) {
+  const value = button.dataset.copyValue || "";
+  if (!value) return;
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(value);
+    } else {
+      const temp = document.createElement("textarea");
+      temp.value = value;
+      temp.style.position = "fixed";
+      temp.style.opacity = "0";
+      document.body.appendChild(temp);
+      temp.select();
+      const copied = document.execCommand("copy");
+      temp.remove();
+      if (!copied) throw new Error("Copy is not available in this browser.");
+    }
+    const old = button.textContent;
+    button.textContent = "Copied";
+    button.classList.add("copied");
+    setTimeout(() => {
+      button.textContent = old;
+      button.classList.remove("copied");
+    }, 1200);
+  } catch (error) {
+    alert("Could not copy. Please select and copy the text manually.");
+  }
+}
+
 function renderProfile() {
   const c = customers.find(x => x.id === currentCustomerId);
   if (!c) { showPage("customers"); return; }
 
   const ps = sortedPayments(c), last = ps[0];
+  const paymentRows = ps.length ? ps.map(p => `<div class="payment-row">
+    <div><strong>${formatDate(p.payment_date)}</strong>
+    <div class="payment-meta">${p.amount !== null && p.amount !== undefined ? money(p.amount) : "Amount not recorded"}${p.reference_note ? " · " + esc(p.reference_note) : ""}</div>
+    <div class="payment-copy-actions">
+      ${copyButton(p.payment_date || "", "Payment date")}
+      ${p.amount !== null && p.amount !== undefined ? copyButton(String(p.amount), "Payment amount") : ""}
+      ${copyButton(p.payment_method || "", "Payment method")}
+      ${p.reference_note ? copyButton(p.reference_note, "Payment reference") : ""}
+    </div></div>
+    <div class="payment-right"><span class="badge">${esc(p.payment_method)}</span>
+    <br><button class="danger" style="margin-top:7px;font-size:12px" onclick="removePayment('${p.id}')">Remove</button></div>
+  </div>`).join("") : `<div class="empty">No payments recorded for this customer.</div>`;
 
   $("profile").innerHTML = `<div class="profile-card">
     <div class="profile-head">
-      <div><h2>${esc(c.name)}</h2><div class="muted">Service number: ${esc(c.service_number)}</div></div>
+      <div><div class="profile-name-line"><h2>${esc(c.name)}</h2>${copyButton(c.name, "Customer name")}</div>
+      <div class="muted service-copy-line">Service number: <strong>${esc(c.service_number)}</strong>${copyButton(c.service_number, "Service number")}</div></div>
       <div class="profile-actions">
         <button class="secondary" onclick="editCustomer('${c.id}')">Edit</button>
         <button class="danger" onclick="deleteCustomer('${c.id}')">Delete</button>
@@ -98,41 +150,39 @@ function renderProfile() {
     </div>
 
     <div class="info-grid">
-      <div class="info"><small>Address</small>${esc(c.address || "Not recorded")}</div>
-      <div class="info"><small>Mobile number</small>${esc(c.mobile || "Not recorded")}</div>
-      <div class="info"><small>Last bill payment</small>${last ? formatDate(last.payment_date) : "No payment recorded"}</div>
-      <div class="info"><small>Last payment method</small>${last ? esc(last.payment_method) : "Not recorded"}</div>
+      ${copyableInfo("Address", c.address)}
+      ${copyableInfo("Mobile number", c.mobile)}
+      ${copyableInfo("Last bill payment", last ? formatDate(last.payment_date) : "No payment recorded", last?.payment_date)}
+      ${copyableInfo("Last payment method", last?.payment_method)}
     </div>
 
     <h3>Order and installation details</h3>
     <div class="info-grid">
-      <div class="info"><small>Order creation date</small>${formatDate(c.order_creation_date)}</div>
-      <div class="info"><small>Ref Number</small>${esc(c.ref_number || "Not recorded")}</div>
-      <div class="info"><small>Password</small>${esc(c.password || "Not recorded")}</div>
-      <div class="info"><small>PWDB</small>${esc(c.pwdb || "Not recorded")}</div>
-      <div class="info"><small>Package</small>${esc(c.package || "Not recorded")}</div>
-      <div class="info"><small>ONT serial</small>${esc(c.ont_serial || "Not recorded")}</div>
-      <div class="info"><small>OLT</small>${esc(c.olt || "Not recorded")}</div>
-      <div class="info"><small>OLT_CARD_PORT</small>${esc(c.olt_card_port || "Not recorded")}</div>
-      <div class="info"><small>Completed Date</small>${formatDate(c.completed_date)}</div>
+      ${copyableInfo("Order creation date", formatDate(c.order_creation_date), c.order_creation_date)}
+      ${copyableInfo("Ref Number", c.ref_number)}
+      ${copyableInfo("Password", c.password)}
+      ${copyableInfo("PWDB", c.pwdb)}
+      ${copyableInfo("Package", c.package)}
+      ${copyableInfo("ONT serial", c.ont_serial)}
+      ${copyableInfo("OLT", c.olt)}
+      ${copyableInfo("OLT card port", c.olt_card_port)}
+      ${copyableInfo("Completed date", formatDate(c.completed_date), c.completed_date)}
     </div>
-    ${c.comment ? `<div class="info"><small>Comment</small>${esc(c.comment)}</div>` : ""}
-    ${c.notes ? `<div class="info"><small>Notes</small>${esc(c.notes)}</div>` : ""}
+    ${c.comment ? copyableInfo("Comment", c.comment) : ""}
+    ${c.notes ? copyableInfo("Notes", c.notes) : ""}
 
     <div class="payment-section">
       <div class="payment-section-head">
         <div><h3>Payment history</h3><div class="muted">${ps.length} payment${ps.length === 1 ? "" : "s"} recorded</div></div>
         <button class="primary" onclick="openPayment()">+ Add bill payment</button>
       </div>
-
-      <div class="payment-list">${ps.length ? ps.map(p => `<div class="payment-row">
-        <div><strong>${formatDate(p.payment_date)}</strong>
-        <div class="payment-meta">${p.amount !== null && p.amount !== undefined ? money(p.amount) : "Amount not recorded"}${p.reference_note ? " · " + esc(p.reference_note) : ""}</div></div>
-        <div class="payment-right"><span class="badge">${esc(p.payment_method)}</span>
-        <br><button class="danger" style="margin-top:7px;font-size:12px" onclick="removePayment('${p.id}')">Remove</button></div>
-      </div>`).join("") : `<div class="empty">No payments recorded for this customer.</div>`}</div>
+      <div class="payment-list">${paymentRows}</div>
     </div>
   </div>`;
+
+  $("profile").querySelectorAll("[data-copy-value]").forEach(button => {
+    button.addEventListener("click", () => copyCustomerValue(button));
+  });
 }
 
 function renderStats() {
