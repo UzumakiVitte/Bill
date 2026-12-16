@@ -26,3 +26,12 @@ button:disabled{opacity:.65;cursor:wait}
 body.dark .copy-btn.copied{background:#12351f;color:#86efac;border-color:#245b38}
 .payment-copy-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 @media(max-width:700px){.app-version{font-size:10px}.profile-name-line h2{font-size:22px}}
+
+.info-copyable,.tap-copy{cursor:pointer;transition:background .15s ease,border-color .15s ease}
+.info-copyable:hover{outline:1px solid var(--accent);outline-offset:1px}
+.tap-copy:hover{color:var(--accent)}
+.copy-hint{font-size:10px;font-weight:500;color:var(--muted);opacity:.8}
+.info-copyable .copy-hint{white-space:nowrap}
+.info-copyable.copy-success{outline:1px solid #16a34a;background:rgba(22,163,74,.08)}
+.tap-copy.copy-success{color:#16a34a}
+@media(hover:none){.info-copyable:hover{outline:none}}
