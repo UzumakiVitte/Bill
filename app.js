@@ -82,18 +82,17 @@ function renderHomeSearch() {
   empty.style.display = filtered.length ? "none" : "block";
 }
 
-function copyButton(value, label) {
-  return `<button type="button" class="copy-btn" data-copy-value="${esc(value)}" data-copy-label="${esc(label)}" aria-label="Copy ${esc(label)}" title="Copy ${esc(label)}">Copy</button>`;
-}
-
 function copyableInfo(label, value, rawValue = value) {
   const shown = value || "Not recorded";
   const raw = rawValue || "";
-  return `<div class="info"><div class="info-top"><small>${esc(label)}</small>${copyButton(raw, label)}</div><div class="info-value">${esc(shown)}</div></div>`;
+  return `<div class="info info-copyable" role="button" tabindex="0" data-copy-value="${esc(raw)}" data-copy-label="${esc(label)}" title="Tap to copy ${esc(label)}">
+    <small>${esc(label)} <span class="copy-hint">· Tap to copy</span></small>
+    <div class="info-value">${esc(shown)}</div>
+  </div>`;
 }
 
-async function copyCustomerValue(button) {
-  const value = button.dataset.copyValue || "";
+async function copyCustomerValue(element) {
+  const value = element.dataset.copyValue || "";
   if (!value) return;
   try {
     if (navigator.clipboard && window.isSecureContext) {
@@ -109,13 +108,21 @@ async function copyCustomerValue(button) {
       temp.remove();
       if (!copied) throw new Error("Copy is not available in this browser.");
     }
-    const old = button.textContent;
-    button.textContent = "Copied";
-    button.classList.add("copied");
-    setTimeout(() => {
-      button.textContent = old;
-      button.classList.remove("copied");
-    }, 1200);
+    element.classList.add("copy-success");
+    const hint = element.querySelector(".copy-hint");
+    if (hint) {
+      hint.textContent = "· Copied";
+      setTimeout(() => {
+        hint.textContent = "· Tap to copy";
+        element.classList.remove("copy-success");
+      }, 1200);
+    } else {
+      element.dataset.copyFeedback = "Copied";
+      setTimeout(() => {
+        delete element.dataset.copyFeedback;
+        element.classList.remove("copy-success");
+      }, 1200);
+    }
   } catch (error) {
     alert("Could not copy. Please select and copy the text manually.");
   }
@@ -127,22 +134,17 @@ function renderProfile() {
 
   const ps = sortedPayments(c), last = ps[0];
   const paymentRows = ps.length ? ps.map(p => `<div class="payment-row">
-    <div><strong>${formatDate(p.payment_date)}</strong>
-    <div class="payment-meta">${p.amount !== null && p.amount !== undefined ? money(p.amount) : "Amount not recorded"}${p.reference_note ? " · " + esc(p.reference_note) : ""}</div>
-    <div class="payment-copy-actions">
-      ${copyButton(p.payment_date || "", "Payment date")}
-      ${p.amount !== null && p.amount !== undefined ? copyButton(String(p.amount), "Payment amount") : ""}
-      ${copyButton(p.payment_method || "", "Payment method")}
-      ${p.reference_note ? copyButton(p.reference_note, "Payment reference") : ""}
-    </div></div>
-    <div class="payment-right"><span class="badge">${esc(p.payment_method)}</span>
+    <div><strong class="tap-copy" role="button" tabindex="0" data-copy-value="${esc(p.payment_date || "")}" data-copy-label="Payment date" title="Tap to copy">${formatDate(p.payment_date)} <span class="copy-hint">· Tap to copy</span></strong>
+    <div class="payment-meta tap-copy" role="button" tabindex="0" data-copy-value="${esc(p.amount !== null && p.amount !== undefined ? String(p.amount) : "")}" data-copy-label="Payment amount" title="Tap to copy">${p.amount !== null && p.amount !== undefined ? money(p.amount) : "Amount not recorded"}</div>
+    ${p.reference_note ? `<div class="payment-meta tap-copy" role="button" tabindex="0" data-copy-value="${esc(p.reference_note)}" data-copy-label="Payment reference">Reference: ${esc(p.reference_note)}</div>` : ""}</div>
+    <div class="payment-right"><span class="badge tap-copy" role="button" tabindex="0" data-copy-value="${esc(p.payment_method || "")}" data-copy-label="Payment method">${esc(p.payment_method)}</span>
     <br><button class="danger" style="margin-top:7px;font-size:12px" onclick="removePayment('${p.id}')">Remove</button></div>
   </div>`).join("") : `<div class="empty">No payments recorded for this customer.</div>`;
 
   $("profile").innerHTML = `<div class="profile-card">
     <div class="profile-head">
-      <div><div class="profile-name-line"><h2>${esc(c.name)}</h2>${copyButton(c.name, "Customer name")}</div>
-      <div class="muted service-copy-line">Service number: <strong>${esc(c.service_number)}</strong>${copyButton(c.service_number, "Service number")}</div></div>
+      <div><div class="profile-name-line"><h2 class="tap-copy" role="button" tabindex="0" data-copy-value="${esc(c.name)}" data-copy-label="Customer name" title="Tap to copy customer name">${esc(c.name)} <span class="copy-hint">· Tap to copy</span></h2></div>
+      <div class="muted service-copy-line">Service number: <strong class="tap-copy" role="button" tabindex="0" data-copy-value="${esc(c.service_number)}" data-copy-label="Service number" title="Tap to copy service number">${esc(c.service_number)} <span class="copy-hint">· Tap to copy</span></strong></div></div>
       <div class="profile-actions">
         <button class="secondary" onclick="editCustomer('${c.id}')">Edit</button>
         <button class="danger" onclick="deleteCustomer('${c.id}')">Delete</button>
@@ -180,8 +182,18 @@ function renderProfile() {
     </div>
   </div>`;
 
-  $("profile").querySelectorAll("[data-copy-value]").forEach(button => {
-    button.addEventListener("click", () => copyCustomerValue(button));
+  const profile = $("profile");
+  profile.querySelectorAll("[data-copy-value]").forEach(element => {
+    element.addEventListener("click", event => {
+      if (event.target.closest("button")) return;
+      copyCustomerValue(element);
+    });
+    element.addEventListener("keydown", event => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        copyCustomerValue(element);
+      }
+    });
   });
 }
 
