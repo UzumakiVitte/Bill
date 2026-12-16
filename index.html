@@ -10,7 +10,7 @@
 </head>
 <body>
 <header class="topbar">
-  <div><h1>BillPay Tracker</h1><p>Customer payment records</p><span id="appVersion" class="app-version">Version 2026.12.16.11</span></div>
+  <div><h1>BillPay Tracker</h1><p>Customer payment records</p><span id="appVersion" class="app-version">Version 2026.12.16.12</span></div>
   <div class="top-actions">
     <span id="userEmail" class="user-email"></span>
     <button id="logoutBtn" class="secondary small-btn hidden">Log out</button>
@@ -55,7 +55,7 @@
 </section>
 
 <section id="customersPage" class="page">
-  <div class="section-head"><div><h2>Customers</h2><p>Open a customer to see their information and payment history.</p></div><button class="primary" data-go="add">+ Add customer</button></div>
+  <div class="section-head"><div><h2>Customers</h2><p>Open a customer to see their information and payment history.</p></div><div class="customer-page-actions"><button class="secondary hidden" id="clearAllEditHistoryBtn" type="button">Clear all edit history</button><button class="primary" data-go="add">+ Add customer</button></div></div>
   <div class="search-box"><input id="customerSearch" type="search" placeholder="Search customers..."></div>
   <section id="customerResults" class="customer-menu"></section><div id="customerEmpty" class="empty">No customers found.</div>
 </section>
@@ -136,7 +136,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js?v=4"></script>
-<script src="app.js?v=18"></script>
+<script src="app.js?v=19"></script>
 
 </body>
 </html>
