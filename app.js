@@ -157,6 +157,7 @@ async function migrateOldLocalData() {
     const customerId = crypto.randomUUID();
     const { error } = await db.from("customers").insert({
       id: customerId,
+      user_id: currentUser.id,
       name: c.name || "Unnamed customer",
       address: c.address || null,
       mobile: c.mobile || null,
@@ -168,6 +169,7 @@ async function migrateOldLocalData() {
     for (const p of (c.payments || [])) {
       await db.from("payments").insert({
         id: crypto.randomUUID(),
+        user_id: currentUser.id,
         customer_id: customerId,
         payment_date: p.date,
         amount: p.amount === "" || p.amount == null ? null : Number(p.amount),
@@ -194,6 +196,7 @@ $("customerForm").onsubmit = async e => {
 
   try {
     const { data, error } = await db.from("customers").insert({
+      user_id: currentUser.id,
       name: $("name").value.trim(),
       address: $("address").value.trim() || null,
       mobile: $("mobile").value.trim() || null,
@@ -266,6 +269,7 @@ $("paymentForm").onsubmit = async e => {
 
   try {
     const { error } = await db.from("payments").insert({
+      user_id: currentUser.id,
       customer_id: currentCustomerId,
       payment_date: $("paymentDate").value,
       amount: $("paymentAmount").value === "" ? null : Number($("paymentAmount").value),
@@ -340,18 +344,55 @@ $("loginForm").onsubmit = async e => {
 };
 
 async function init() {
-  if (SUPABASE_PUBLISHABLE_KEY === "PASTE_YOUR_SUPABASE_PUBLISHABLE_KEY_HERE") {
-    console.error("Supabase Publishable key is missing from config.js.");
+  paymentDialog = $("paymentDialog");
+
+  const { data: { session }, error } = await db.auth.getSession();
+  if (error) {
+    setError("loginError", error.message);
+    showLogin();
     return;
   }
 
-  paymentDialog = $("paymentDialog");
+  if (session?.user) await showApp(session.user);
+  else showLogin();
 
-  // Temporary public access.
-  // No login or password is required.
-  await showApp({
-    email: "Public access"
+  db.auth.onAuthStateChange((event, nextSession) => {
+    if (event === "SIGNED_OUT" || !nextSession?.user) {
+      showLogin();
+      return;
+    }
+    if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED" || event === "USER_UPDATED") {
+      showApp(nextSession.user);
+    }
   });
 }
+
+$("signUpBtn").onclick = async () => {
+  setError("loginError", "");
+  $("loginMessage").textContent = "";
+
+  const email = $("loginEmail").value.trim();
+  const password = $("loginPassword").value;
+  if (!email || !password) {
+    setError("loginError", "Enter your email and password first.");
+    return;
+  }
+  if (password.length < 8) {
+    setError("loginError", "Use a password with at least 8 characters.");
+    return;
+  }
+
+  const { data, error } = await db.auth.signUp({ email, password });
+  if (error) {
+    setError("loginError", error.message);
+    return;
+  }
+
+  if (data.session?.user) {
+    await showApp(data.session.user);
+  } else {
+    $("loginMessage").textContent = "Account created. Check your email to confirm your account, then sign in.";
+  }
+};
 
 init();
