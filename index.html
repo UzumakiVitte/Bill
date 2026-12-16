@@ -61,6 +61,17 @@
     <label>Address<input id="address"></label>
     <label>Mobile number<input id="mobile" inputmode="tel"></label>
     <label>Service number<input id="service" required></label>
+    <h3>Order and installation details</h3>
+    <label>Order creation date<input id="orderCreationDate" type="date"></label>
+    <label>Ref Number<input id="refNumber"></label>
+    <label>Password<input id="customerPassword" type="password" autocomplete="new-password"></label>
+    <label>PWDB<input id="pwdb"></label>
+    <label>Package<input id="package"></label>
+    <label>ONT serial<input id="ontSerial"></label>
+    <label>OLT<input id="olt"></label>
+    <label>OLT_CARD_PORT<input id="oltCardPort"></label>
+    <label>Comment<textarea id="comment" rows="3" placeholder="Optional comment"></textarea></label>
+    <label>Completed Date<input id="completedDate" type="date"></label>
     <label>Notes<textarea id="notes" rows="4" placeholder="Optional customer notes"></textarea></label>
     <button class="primary" type="submit">Save customer</button>
     <div id="customerFormError" class="form-error"></div>
@@ -91,7 +102,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js?v=4"></script>
-<script src="app.js?v=5"></script>
+<script src="app.js?v=6"></script>
 
 </body>
 </html>
