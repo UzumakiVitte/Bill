@@ -93,9 +93,46 @@ function renderSearch(inputId, listId, emptyId) {
 
   $(listId).innerHTML = filtered.map(customerButton).join("");
   bindCustomerServiceCopy($(listId));
+  bindAdminHistoryControls($(listId));
   $(emptyId).style.display = filtered.length ? "none" : "block";
 }
 
+function bindAdminHistoryControls(container) {
+  if (currentRole !== "admin") return;
+  container.querySelectorAll(".customer-row").forEach(card => {
+    if (card.parentElement.classList.contains("customer-entry")) return;
+    const wrapper = document.createElement("div");
+    wrapper.className = "customer-entry";
+    card.parentNode.insertBefore(wrapper, card);
+    wrapper.appendChild(card);
+    const parts = (card.getAttribute("onclick") || "").split("'");
+    const customerId = parts[1];
+    const customer = customers.find(item => item.id === customerId);
+    if (!customer || !customer.edited_at) return;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "danger clear-customer-history";
+    button.textContent = "Clear edit history";
+    button.addEventListener("click", async event => { event.stopPropagation(); await clearCustomerEditHistory(customer.id); });
+    wrapper.appendChild(button);
+  });
+}
+
+async function clearCustomerEditHistory(customerId) {
+  if (!confirm("Clear the edit history for this customer?")) return;
+  const result = await db.functions.invoke("admin-users", { body: { action: "clear_edit_history", customer_id: customerId } });
+  if (result.error || result.data?.error) return alert(result.data?.error || result.error.message);
+  await loadCustomers();
+  alert(result.data.message || "Edit history cleared.");
+}
+
+async function clearAllCustomerEditHistory() {
+  if (!confirm("Clear edit history for ALL customers? This cannot be undone.")) return;
+  const result = await db.functions.invoke("admin-users", { body: { action: "clear_all_edit_history" } });
+  if (result.error || result.data?.error) return alert(result.data?.error || result.error.message);
+  await loadCustomers();
+  alert((result.data.message || "Edit history cleared.") + " (" + (result.data.count || 0) + " records cleared.)");
+}
 function renderHomeSearch() {
   const q = $("homeSearch").value.toLowerCase().trim();
   const results = $("homeSearchResults");
@@ -112,6 +149,7 @@ function renderHomeSearch() {
 
   results.innerHTML = filtered.map(customerButton).join("");
   bindCustomerServiceCopy(results);
+  bindAdminHistoryControls(results);
   results.style.display = filtered.length ? "grid" : "none";
   empty.style.display = filtered.length ? "none" : "block";
 }
