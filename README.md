@@ -1,41 +1,39 @@
-# FTTH BillPay Tracker, Supabase version
+# FTTH BillPay Tracker
 
-This version stores customers and payment history in Supabase instead of browser localStorage.
+BillPay stores customer details and payment history in Supabase.
 
-## One required setup
+## Features
 
-Open `config.js` and replace:
+- Add, edit, search, and delete customers.
+- Store name, address, mobile number, service number, and notes.
+- Record bill payments with date, amount, payment method, and reference notes.
+- View each customer's payment history.
+- Search by name, address, mobile number, or service number.
+- Light and dark themes.
+- One-time migration of older browser data from localStorage.
 
-`PASTE_YOUR_SUPABASE_PUBLISHABLE_KEY_HERE`
+## Sign in
 
-with the Publishable key from your Supabase project.
+Open the app and choose **Create account**. Enter your email and a password with at least 8 characters. If email confirmation is enabled, confirm the message sent to your inbox, then sign in.
 
-Do not use a Secret or service_role key.
+Only authenticated users can access customer and payment records. Row Level Security is enabled on both database tables. Each account can access only its own records.
 
-The project URL is already configured.
+## Supabase
 
-## Supabase setup already completed
+The app is connected to the Bill Pay Supabase project. The database contains:
 
-The database should contain:
+- `public.customers`
+- `public.payments`
 
-- `customers`
-- `payments`
-
-RLS policies should allow your authenticated BillPay user to access both tables.
+The browser uses the project's publishable key. Never put a Supabase secret or service_role key in frontend code.
 
 ## GitHub Pages
 
-Upload these files to the root of the FTTH repository:
+The app files are in the repository root:
 
 - `index.html`
 - `app.js`
 - `style.css`
 - `config.js`
 
-Keep your existing `manifest.json` if you already have one.
-
-The app requires an internet connection because it loads the Supabase JavaScript library from jsDelivr.
-
-## Existing local data
-
-The app includes a one-time migration attempt. If the old app has customer data in localStorage on the same browser, after you sign in it will attempt to copy customers and payments into Supabase, then remove the old local copy.
+Keep `manifest.json` if present. The app loads Supabase JavaScript from jsDelivr and requires an internet connection.
