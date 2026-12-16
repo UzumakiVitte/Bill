@@ -39,15 +39,13 @@
 </nav>
 <main class="container">
 <section id="homePage" class="page active">
-  <div class="hero"><div><span class="eyebrow">BillPay management</span><h2>Manage customers and payments</h2><p>Search for a customer to open their full profile.</p></div><button class="primary" data-go="add">+ Add customer</button></div>
+  <div class="hero"><div><span class="eyebrow">BillPay management</span><h2>Manage customers and payments</h2><p>View your dashboard summary or open the Customers page to find a customer.</p></div><button class="primary" data-go="customers">View customers</button></div>
   <section class="stats">
     <div class="stat"><span>Total customers</span><strong id="totalCustomers">0</strong></div>
     <div class="stat"><span>Payments this month</span><strong id="paidThisMonth">0</strong></div>
     <div class="stat"><span>Cash payments</span><strong id="cashCount">0</strong></div>
     <div class="stat"><span>Bank transfers</span><strong id="bankCount">0</strong></div>
   </section>
-  <div class="search-box"><input id="homeSearch" type="search" placeholder="Search name, address, mobile or service number"></div>
-  <section id="searchResults" class="results"></section><div id="homeEmpty" class="empty">Search for a customer to view their profile.</div>
 </section>
 
 <section id="customersPage" class="page">
@@ -93,7 +91,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js?v=4"></script>
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 
 </body>
 </html>
