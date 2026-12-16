@@ -40,6 +40,12 @@
 <main class="container">
 <section id="homePage" class="page active">
   <div class="hero"><div><span class="eyebrow">BillPay management</span><h2>Manage customers and payments</h2><p>View your dashboard summary or open the Customers page to find a customer.</p></div><button class="primary" data-go="customers">View customers</button></div>
+  <section class="home-search-card">
+    <div><h3>Find a customer</h3><p class="muted">Search by name, service number, mobile number, or address.</p></div>
+    <div class="search-box"><input id="homeSearch" type="search" placeholder="Search customers..." autocomplete="off"></div>
+    <section id="homeSearchResults" class="customer-menu home-search-results"></section>
+    <div id="homeSearchEmpty" class="empty" style="display:none">No matching customers found.</div>
+  </section>
   <section class="stats">
     <div class="stat"><span>Total customers</span><strong id="totalCustomers">0</strong></div>
     <div class="stat"><span>Payments this month</span><strong id="paidThisMonth">0</strong></div>
@@ -102,7 +108,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js?v=4"></script>
-<script src="app.js?v=6"></script>
+<script src="app.js?v=7"></script>
 
 </body>
 </html>
