@@ -35,6 +35,7 @@
   <button class="nav-btn active" data-page="home">Home</button>
   <button class="nav-btn" data-page="customers">Customers</button>
   <button class="nav-btn" data-page="add">Add Customer</button>
+  <button class="nav-btn hidden" id="adminNavBtn" data-page="admin">Admin</button>
 </nav>
 <main class="container">
 <section id="homePage" class="page active">
@@ -68,6 +69,12 @@
   </form>
 </section>
 
+<section id="adminPage" class="page">
+  <div class="section-head"><div><h2>Admin panel</h2><p>View registered accounts and reset passwords.</p></div><button class="secondary" id="refreshAdminBtn">Refresh</button></div>
+  <div class="info"><small>Account security</small>Passwords are encrypted and cannot be viewed. You can set a new temporary password for another user.</div>
+  <section id="adminUsers" class="customer-menu"></section>
+</section>
+
 <section id="profilePage" class="page"><button class="back-btn" data-go="customers">← Back to customers</button><div id="profile"></div></section>
 </main>
 </div>
@@ -85,8 +92,8 @@
 </dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=3"></script>
-<script src="app.js?v=3"></script>
+<script src="config.js?v=4"></script>
+<script src="app.js?v=4"></script>
 
 </body>
 </html>
