@@ -61,6 +61,27 @@ function renderSearch(inputId, listId, emptyId) {
   $(emptyId).style.display = filtered.length ? "none" : "block";
 }
 
+function renderHomeSearch() {
+  const q = $("homeSearch").value.toLowerCase().trim();
+  const results = $("homeSearchResults");
+  const empty = $("homeSearchEmpty");
+
+  if (!q) {
+    results.innerHTML = "";
+    results.style.display = "none";
+    empty.style.display = "none";
+    return;
+  }
+
+  const filtered = customers.filter(c => [
+    c.name, c.address, c.mobile, c.service_number
+  ].some(v => String(v || "").toLowerCase().includes(q)));
+
+  results.innerHTML = filtered.map(customerButton).join("");
+  results.style.display = filtered.length ? "grid" : "none";
+  empty.style.display = filtered.length ? "none" : "block";
+}
+
 function renderProfile() {
   const c = customers.find(x => x.id === currentCustomerId);
   if (!c) { showPage("customers"); return; }
@@ -126,6 +147,7 @@ function renderStats() {
 function renderAll() {
   renderStats();
   renderSearch("customerSearch","customerResults","customerEmpty");
+  renderHomeSearch();
   if ($("profilePage").classList.contains("active")) renderProfile();
 }
 
@@ -199,6 +221,7 @@ async function migrateOldLocalData() {
 document.querySelectorAll(".nav-btn").forEach(b => b.onclick = () => showPage(b.dataset.page));
 document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => showPage(b.dataset.go));
 $("customerSearch").oninput = () => renderSearch("customerSearch","customerResults","customerEmpty");
+$("homeSearch").oninput = renderHomeSearch;
 
 $("customerForm").onsubmit = async e => {
   e.preventDefault();
