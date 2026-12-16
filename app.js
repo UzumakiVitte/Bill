@@ -5,6 +5,7 @@ let customers = [];
 let currentCustomerId = null;
 let paymentDialog = null;
 let currentUser = null;
+let currentRole = "user";
 
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({
@@ -311,6 +312,9 @@ $("logoutBtn").onclick = async () => {
 
 async function showApp(user) {
   currentUser = user;
+  const { data: roleRow } = await db.from("app_roles").select("role").eq("user_id", user.id).maybeSingle();
+  currentRole = roleRow?.role || "user";
+  $("adminNavBtn").classList.toggle("hidden", currentRole !== "admin");
   $("loginPage").classList.add("hidden");
   $("appShell").classList.remove("hidden");
   $("logoutBtn").classList.remove("hidden");
@@ -318,13 +322,47 @@ async function showApp(user) {
   try {
     await loadCustomers();
     await migrateOldLocalData();
+    if (currentRole === "admin") await loadAdminUsers();
   } catch (error) {
     alert("Could not load the cloud database: " + error.message);
   }
 }
 
+
+async function loadAdminUsers() {
+  const list = $("adminUsers");
+  list.innerHTML = '<div class="muted">Loading accounts...</div>';
+  const { data, error } = await db.functions.invoke("admin-users", { body: { action: "list_users" } });
+  if (error || data?.error) {
+    list.innerHTML = '<div class="form-error">' + esc(data?.error || error.message) + '</div>';
+    return;
+  }
+  const users = data.users || [];
+  list.innerHTML = users.map(u => `<div class="customer-row admin-user-row">
+    <div><h3>${esc(u.email || "No email")}</h3>
+    <div class="muted">Role: ${esc(u.role)} · Joined: ${new Date(u.created_at).toLocaleDateString()}</div>
+    <div class="muted">Last sign in: ${u.last_sign_in_at ? new Date(u.last_sign_in_at).toLocaleString() : "Never"}</div></div>
+    <button class="secondary" onclick="adminResetPassword('${u.id}','${esc(u.email)}')">Reset password</button>
+  </div>`).join("") || '<div class="empty">No accounts found.</div>';
+  if (data.has_more) list.insertAdjacentHTML("beforeend", '<p class="muted">Showing the first 1,000 accounts.</p>');
+}
+window.adminResetPassword = async function(userId, email) {
+  const password = prompt("Enter a new temporary password for " + email + ". Minimum 8 characters.");
+  if (password === null) return;
+  if (password.length < 8) return alert("Password must be at least 8 characters.");
+  if (!confirm("Change this user's password now? They will need the new password to sign in.")) return;
+  const { data, error } = await db.functions.invoke("admin-users", {
+    body: { action: "reset_password", user_id: userId, password }
+  });
+  if (error || data?.error) return alert(data?.error || error.message);
+  alert("Password updated.");
+};
+$("refreshAdminBtn").onclick = loadAdminUsers;
+
 function showLogin() {
   currentUser = null;
+  currentRole = "user";
+  $("adminNavBtn").classList.add("hidden");
   $("loginPage").classList.remove("hidden");
   $("appShell").classList.add("hidden");
   $("logoutBtn").classList.add("hidden");
