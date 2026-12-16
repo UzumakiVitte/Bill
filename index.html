@@ -94,6 +94,33 @@
 </main>
 </div>
 
+<dialog id="editCustomerDialog" class="edit-dialog">
+<form id="editCustomerForm" class="edit-form">
+  <div class="dialog-head"><div><h2>Edit customer</h2><p class="muted">Update the details below, then save your changes.</p></div><button type="button" id="closeEditCustomer" class="icon-btn" aria-label="Close">×</button></div>
+  <div class="edit-section"><h3>Customer information</h3><div class="edit-grid">
+    <label>Customer name<input id="editName" required></label>
+    <label>Service number<input id="editService" required></label>
+    <label>Mobile number<input id="editMobile" inputmode="tel"></label>
+    <label>Address<input id="editAddress"></label>
+  </div></div>
+  <div class="edit-section"><h3>Order and installation</h3><div class="edit-grid">
+    <label>Order creation date<input id="editOrderDate" type="date"></label>
+    <label>Reference number<input id="editRefNumber"></label>
+    <label>Password<input id="editPassword" type="text" autocomplete="off"></label>
+    <label>PWDB<input id="editPwdb"></label>
+    <label>Package<input id="editPackage"></label>
+    <label>ONT serial<input id="editOntSerial"></label>
+    <label>OLT<input id="editOlt"></label>
+    <label>OLT card port<input id="editOltPort"></label>
+    <label>Completed date<input id="editCompletedDate" type="date"></label>
+  </div>
+  <label>Comment<textarea id="editComment" rows="2"></textarea></label>
+  <label>Notes<textarea id="editNotes" rows="3"></textarea></label></div>
+  <div id="editCustomerError" class="form-error"></div>
+  <div class="edit-footer"><button type="button" class="secondary" onclick="document.getElementById('editCustomerDialog').close()">Cancel</button><button id="saveCustomerChanges" class="primary" type="submit">Save changes</button></div>
+</form>
+</dialog>
+
 <dialog id="paymentDialog">
 <form id="paymentForm">
   <div class="dialog-head"><h2>Add bill payment</h2><button type="button" id="closePayment" class="icon-btn">×</button></div>
@@ -108,7 +135,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js?v=4"></script>
-<script src="app.js?v=7"></script>
+<script src="app.js?v=8"></script>
 
 </body>
 </html>
