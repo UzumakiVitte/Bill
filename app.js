@@ -89,9 +89,7 @@ function customerMatchesSearch(c, query) {
 
 function renderSearch(inputId, listId, emptyId) {
   const q = $(inputId).value.toLowerCase().trim();
-  const filtered = customers.filter(c => [
-    c.name, c.address, c.mobile, c.service_number
-  ].some(v => String(v || "").toLowerCase().includes(q)));
+  const filtered = customers.filter(c => customerMatchesSearch(c, q));
 
   $(listId).innerHTML = filtered.map(customerButton).join("");
   bindCustomerServiceCopy($(listId));
@@ -110,9 +108,7 @@ function renderHomeSearch() {
     return;
   }
 
-  const filtered = customers.filter(c => [
-    c.name, c.address, c.mobile, c.service_number
-  ].some(v => String(v || "").toLowerCase().includes(q)));
+  const filtered = customers.filter(c => customerMatchesSearch(c, q));
 
   results.innerHTML = filtered.map(customerButton).join("");
   bindCustomerServiceCopy(results);
