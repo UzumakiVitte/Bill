@@ -103,6 +103,8 @@ function bindAdminHistoryControls(container) {
     if (card.parentElement.classList.contains("customer-entry")) return;
     const wrapper = document.createElement("div");
     wrapper.className = "customer-entry";
+    wrapper.style.display = "grid";
+    wrapper.style.gap = "6px";
     card.parentNode.insertBefore(wrapper, card);
     wrapper.appendChild(card);
     const parts = (card.getAttribute("onclick") || "").split("'");
@@ -582,6 +584,7 @@ async function showApp(user) {
   const { data: roleRow } = await db.from("app_roles").select("role").eq("user_id", user.id).maybeSingle();
   currentRole = roleRow?.role || "user";
   $("adminNavBtn").classList.toggle("hidden", currentRole !== "admin");
+  $("clearAllEditHistoryBtn").classList.toggle("hidden", currentRole !== "admin");
   $("loginPage").classList.add("hidden");
   $("appShell").classList.remove("hidden");
   $("logoutBtn").classList.remove("hidden");
@@ -647,6 +650,7 @@ window.adminResetPassword = async function(userId, email) {
   alert("Password updated.");
 };
 $("refreshAdminBtn").onclick = loadAdminUsers;
+$("clearAllEditHistoryBtn").onclick = clearAllCustomerEditHistory;
 
 function showLogin() {
   currentUser = null;
