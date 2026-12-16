@@ -14,3 +14,15 @@
 .edit-footer button{min-width:115px}
 button:disabled{opacity:.65;cursor:wait}
 @media(max-width:600px){.edit-grid{grid-template-columns:1fr}.edit-form{padding:16px}.edit-form .dialog-head{top:-16px}.edit-footer{bottom:-16px}}
+
+.app-version{display:inline-block;margin-top:5px;color:var(--muted);font-size:11px;font-weight:600;letter-spacing:.04em}
+.profile-name-line,.service-copy-line{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.info-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:7px}
+.info-top small{margin:0}
+.info-value{overflow-wrap:anywhere;white-space:pre-wrap}
+.copy-btn{flex:0 0 auto;padding:5px 9px;border-radius:7px;border:1px solid var(--border);background:var(--card);color:var(--muted);font-size:11px;font-weight:600}
+.copy-btn:hover{border-color:var(--accent);color:var(--accent)}
+.copy-btn.copied{background:#dcfce7;color:#166534;border-color:#86efac}
+body.dark .copy-btn.copied{background:#12351f;color:#86efac;border-color:#245b38}
+.payment-copy-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+@media(max-width:700px){.app-version{font-size:10px}.profile-name-line h2{font-size:22px}}
