@@ -83,6 +83,19 @@ function renderProfile() {
       <div class="info"><small>Last payment method</small>${last ? esc(last.payment_method) : "Not recorded"}</div>
     </div>
 
+    <h3>Order and installation details</h3>
+    <div class="info-grid">
+      <div class="info"><small>Order creation date</small>${formatDate(c.order_creation_date)}</div>
+      <div class="info"><small>Ref Number</small>${esc(c.ref_number || "Not recorded")}</div>
+      <div class="info"><small>Password</small>${esc(c.password || "Not recorded")}</div>
+      <div class="info"><small>PWDB</small>${esc(c.pwdb || "Not recorded")}</div>
+      <div class="info"><small>Package</small>${esc(c.package || "Not recorded")}</div>
+      <div class="info"><small>ONT serial</small>${esc(c.ont_serial || "Not recorded")}</div>
+      <div class="info"><small>OLT</small>${esc(c.olt || "Not recorded")}</div>
+      <div class="info"><small>OLT_CARD_PORT</small>${esc(c.olt_card_port || "Not recorded")}</div>
+      <div class="info"><small>Completed Date</small>${formatDate(c.completed_date)}</div>
+    </div>
+    ${c.comment ? `<div class="info"><small>Comment</small>${esc(c.comment)}</div>` : ""}
     ${c.notes ? `<div class="info"><small>Notes</small>${esc(c.notes)}</div>` : ""}
 
     <div class="payment-section">
@@ -200,7 +213,17 @@ $("customerForm").onsubmit = async e => {
       address: $("address").value.trim() || null,
       mobile: $("mobile").value.trim() || null,
       service_number,
-      notes: $("notes").value.trim() || null
+      notes: $("notes").value.trim() || null,
+      order_creation_date: $("orderCreationDate").value || null,
+      ref_number: $("refNumber").value.trim() || null,
+      password: $("customerPassword").value || null,
+      pwdb: $("pwdb").value.trim() || null,
+      package: $("package").value.trim() || null,
+      ont_serial: $("ontSerial").value.trim() || null,
+      olt: $("olt").value.trim() || null,
+      olt_card_port: $("oltCardPort").value.trim() || null,
+      comment: $("comment").value.trim() || null,
+      completed_date: $("completedDate").value || null
     }).select().single();
 
     if (error) throw error;
@@ -225,12 +248,42 @@ window.editCustomer = async function(id) {
   if (mobile === null) return;
   const service = prompt("Service number", c.service_number);
   if (service === null) return;
+  const orderCreationDate = prompt("Order creation date (YYYY-MM-DD)", c.order_creation_date || "");
+  if (orderCreationDate === null) return;
+  const refNumber = prompt("Ref Number", c.ref_number || "");
+  if (refNumber === null) return;
+  const password = prompt("Password", c.password || "");
+  if (password === null) return;
+  const pwdb = prompt("PWDB", c.pwdb || "");
+  if (pwdb === null) return;
+  const packageName = prompt("Package", c.package || "");
+  if (packageName === null) return;
+  const ontSerial = prompt("ONT serial", c.ont_serial || "");
+  if (ontSerial === null) return;
+  const olt = prompt("OLT", c.olt || "");
+  if (olt === null) return;
+  const oltCardPort = prompt("OLT_CARD_PORT", c.olt_card_port || "");
+  if (oltCardPort === null) return;
+  const comment = prompt("Comment", c.comment || "");
+  if (comment === null) return;
+  const completedDate = prompt("Completed Date (YYYY-MM-DD)", c.completed_date || "");
+  if (completedDate === null) return;
 
   const { error } = await db.from("customers").update({
     name: name.trim(),
     address: address.trim() || null,
     mobile: mobile.trim() || null,
-    service_number: service.trim()
+    service_number: service.trim(),
+    order_creation_date: orderCreationDate.trim() || null,
+    ref_number: refNumber.trim() || null,
+    password: password || null,
+    pwdb: pwdb.trim() || null,
+    package: packageName.trim() || null,
+    ont_serial: ontSerial.trim() || null,
+    olt: olt.trim() || null,
+    olt_card_port: oltCardPort.trim() || null,
+    comment: comment.trim() || null,
+    completed_date: completedDate.trim() || null
   }).eq("id", id);
 
   if (error) return alert(error.message);
