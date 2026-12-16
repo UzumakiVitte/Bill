@@ -24,7 +24,9 @@
     <label>Email<input id="loginEmail" type="email" autocomplete="username" required></label>
     <label>Password<input id="loginPassword" type="password" autocomplete="current-password" required></label>
     <button class="primary" type="submit">Sign in</button>
+    <button class="secondary" id="signUpBtn" type="button">Create account</button>
     <div id="loginError" class="form-error"></div>
+    <div id="loginMessage" class="muted"></div>
   </form>
 </div>
 
@@ -85,6 +87,6 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
 <script src="app.js?v=2"></script>
-<script src="auth.js"></script>
+
 </body>
 </html>
