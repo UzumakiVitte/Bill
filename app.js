@@ -45,10 +45,26 @@ function customerButton(c) {
   const last = sortedPayments(c)[0];
   return `<button class="customer-row" onclick="openProfile('${c.id}')">
     <div><h3>${esc(c.name)}</h3>
-    <div class="muted">Service: ${esc(c.service_number)}</div>
+    <div class="customer-service-copy" role="button" tabindex="0" data-copy-value="${esc(c.service_number)}" data-copy-label="Service number" title="Tap to copy service number">Service: <strong>${esc(c.service_number)}</strong><span class="copy-hint"> · Tap to copy</span></div>
     <div class="muted">${esc(c.mobile || "No mobile number")}</div></div>
     <div class="muted">${last ? "Last paid " + formatDate(last.payment_date) : "No payments yet"}<br>›</div>
   </button>`;
+}
+
+function bindCustomerServiceCopy(container) {
+  container.querySelectorAll(".customer-service-copy").forEach(element => {
+    element.addEventListener("click", event => {
+      event.stopPropagation();
+      copyCustomerValue(element);
+    });
+    element.addEventListener("keydown", event => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        event.stopPropagation();
+        copyCustomerValue(element);
+      }
+    });
+  });
 }
 
 function renderSearch(inputId, listId, emptyId) {
@@ -58,6 +74,7 @@ function renderSearch(inputId, listId, emptyId) {
   ].some(v => String(v || "").toLowerCase().includes(q)));
 
   $(listId).innerHTML = filtered.map(customerButton).join("");
+  bindCustomerServiceCopy($(listId));
   $(emptyId).style.display = filtered.length ? "none" : "block";
 }
 
@@ -78,6 +95,7 @@ function renderHomeSearch() {
   ].some(v => String(v || "").toLowerCase().includes(q)));
 
   results.innerHTML = filtered.map(customerButton).join("");
+  bindCustomerServiceCopy(results);
   results.style.display = filtered.length ? "grid" : "none";
   empty.style.display = filtered.length ? "none" : "block";
 }
