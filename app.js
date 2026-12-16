@@ -565,14 +565,36 @@ async function loadAdminUsers() {
     return;
   }
   const users = data.users || [];
-  list.innerHTML = users.map(u => `<div class="customer-row admin-user-row">
+  list.innerHTML = users.map(u => `<div class="customer-row admin-user-row" data-user-id="${u.id}" data-user-email="${esc(u.email)}" data-user-role="${esc(u.role)}">
     <div><h3>${esc(u.email || "No email")}</h3>
     <div class="muted">Role: ${esc(u.role)} · Joined: ${new Date(u.created_at).toLocaleDateString()}</div>
     <div class="muted">Last sign in: ${u.last_sign_in_at ? new Date(u.last_sign_in_at).toLocaleString() : "Never"}</div></div>
     <button class="secondary" onclick="adminResetPassword('${u.id}','${esc(u.email)}')">Reset password</button>
   </div>`).join("") || '<div class="empty">No accounts found.</div>';
+  list.querySelectorAll(".admin-user-row").forEach(row => {
+    const userId = row.dataset.userId;
+    const email = row.dataset.userEmail || "this user";
+    const role = row.dataset.userRole;
+    if (userId === currentUser.id) return;
+    const button = document.createElement("button");
+    button.className = role === "admin" ? "danger" : "secondary";
+    button.textContent = role === "admin" ? "Revoke admin" : "Make admin";
+    button.style.marginLeft = "8px";
+    button.onclick = () => adminSetRole(userId, role === "admin" ? "user" : "admin", email);
+    row.appendChild(button);
+  });
   if (data.has_more) list.insertAdjacentHTML("beforeend", '<p class="muted">Showing the first 1,000 accounts.</p>');
 }
+window.adminSetRole = async function(userId, role, email) {
+  const action = role === "admin" ? "grant administrator access to " : "revoke administrator access from ";
+  if (!confirm("Are you sure you want to " + action + email + "?")) return;
+  const { data, error } = await db.functions.invoke("admin-users", {
+    body: { action: "set_role", user_id: userId, role }
+  });
+  if (error || data?.error) return alert(data?.error || error.message);
+  await loadAdminUsers();
+  alert(data.message || "Administrator role updated.");
+};
 window.adminResetPassword = async function(userId, email) {
   const password = prompt("Enter a new temporary password for " + email + ". Minimum 8 characters.");
   if (password === null) return;
