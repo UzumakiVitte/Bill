@@ -319,6 +319,57 @@ document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => showPage(b
 $("customerSearch").oninput = () => renderSearch("customerSearch","customerResults","customerEmpty");
 $("homeSearch").oninput = renderHomeSearch;
 
+function normalizeCustomerMatch(value) {
+  return String(value || "").trim().toLocaleLowerCase().replace(/\\s+/g, " ");
+}
+
+function findBestKnownCustomer(predicate, requiredFields = []) {
+  return customers
+    .filter(predicate)
+    .sort((a, b) => {
+      const completeness = c => requiredFields.filter(key => c[key]).length;
+      return completeness(b) - completeness(a) ||
+        String(b.created_at || "").localeCompare(String(a.created_at || ""));
+    })[0] || null;
+}
+
+function fillIfBlank(id, value) {
+  const field = $(id);
+  if (field && !field.value.trim() && value) {
+    field.value = value;
+    field.dataset.autofilled = "true";
+  }
+}
+
+function suggestCustomerDetailsFromName() {
+  const name = normalizeCustomerMatch($("name").value);
+  if (name.length < 2) return;
+  const match = findBestKnownCustomer(
+    c => normalizeCustomerMatch(c.name) === name,
+    ["address", "mobile"]
+  );
+  if (!match) return;
+  fillIfBlank("address", match.address);
+  fillIfBlank("mobile", match.mobile);
+  suggestInstallationFromAddress();
+}
+
+function suggestInstallationFromAddress() {
+  const address = normalizeCustomerMatch($("address").value);
+  if (address.length < 3) return;
+  const match = findBestKnownCustomer(
+    c => normalizeCustomerMatch(c.address) === address,
+    ["olt", "olt_card_port"]
+  );
+  if (!match) return;
+  fillIfBlank("olt", match.olt);
+  fillIfBlank("oltCardPort", match.olt_card_port);
+}
+
+$("name").addEventListener("input", suggestCustomerDetailsFromName);
+$("address").addEventListener("input", suggestInstallationFromAddress);
+$("address").addEventListener("change", suggestInstallationFromAddress);
+
 $("customerForm").onsubmit = async e => {
   e.preventDefault();
   setError("customerFormError", "");
