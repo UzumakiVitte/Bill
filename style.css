@@ -50,3 +50,5 @@ body.dark .copy-btn.copied{background:#12351f;color:#86efac;border-color:#245b38
 .customer-service-copy.copy-success{border-color:#16a34a;background:rgba(22,163,74,.12);color:#16a34a}
 .customer-service-copy .copy-hint{font-size:10px;font-weight:500}
 @media(max-width:600px){.customer-service-copy{padding:7px 9px}.customer-service-copy strong{font-size:18px}}
+
+.autofill-hint{font-size:12px;color:var(--muted);margin:2px 0 12px;line-height:1.45}
